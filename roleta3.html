@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Questões</title>
+<style>
+:root {
+  --size: 400px;
+  --border: 10px;
+  --duration: 4.8s;
+}
+
+body {
+  margin:0;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:#eef6ff;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  color:#222;
+}
+
+h1 {
+  margin:0 0 18px 0;
+  color:#6a5acd;
+  font-size:32px;
+  text-align:center;
+}
+
+.stage {
+  position:relative;
+  width:var(--size);
+  max-width:92vw;
+}
+
+/* Ponteiro no topo apontando para baixo */
+.pointer {
+  position:absolute;
+  left:50%;
+  top:0;
+  transform:translateX(-50%);
+  width:0;
+  height:0;
+  border-left:20px solid transparent;
+  border-right:20px solid transparent;
+  border-top:28px solid #8a4f2a; /* triângulo apontando para baixo */
+  z-index:30;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+}
+
+/* Roda */
+#wheel {
+  width:var(--size);
+  height:var(--size);
+  border-radius:50%;
+  background:
+    conic-gradient(
+      #b0e0e6 0deg 45deg,
+      #add8e6 45deg 90deg,
+      #98fb98 90deg 135deg,
+      #f0e68c 135deg 180deg,
+      #ffb6c1 180deg 225deg,
+      #dda0dd 225deg 270deg,
+      #e6e6fa 270deg 315deg,
+      #d8bfd8 315deg 360deg
+    );
+  border: var(--border) solid #fff;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+  position:relative;
+  overflow:visible;
+  transition: transform var(--duration) cubic-bezier(.25,.1,.05,1);
+}
+
+/* Centro da roleta */
+#wheel::after {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:70px;
+  height:70px;
+  background:linear-gradient(#fff,#f3f3f3);
+  border-radius:50%;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.6);
+  z-index:20;
+}
+
+/* Labels container */
+.labels {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+
+.label {
+  position:absolute;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  font-size:20px;
+  color:#111;
+  user-select:none;
+  z-index:40;
+}
+
+/* Botão e resultado */
+.controls {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:14px;
+  margin-top:20px;
+}
+
+#spin {
+  background:#9370db;
+  color:white;
+  border:none;
+  padding:12px 28px;
+  font-size:20px;
+  border-radius:10px;
+  cursor:pointer;
+  box-shadow:0 6px 10px rgba(0,0,0,0.12);
+}
+
+#spin:disabled {
+  opacity:0.5;
+  cursor:not-allowed;
+}
+
+#result {
+  color:#6a5acd;
+  font-size:20px;
+  min-height:22px;
+}
+
+@media (max-width:420px){
+  :root{ --size: 320px; }
+  .label{ font-size:18px; }
+}
+</style>
+</head>
+<body>
+
+<h1>Roleta Pastel Perfeita</h1>
+
+<div class="stage">
+  <div class="pointer"></div>
+  <div id="wheel">
+    <div class="labels"></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="spin">GIRAR</button>
+  <div id="result">Pronto para girar?</div>
+</div>
+
+<script>
+(function(){
+  const wheel = document.getElementById('wheel');
+  const labelsContainer = wheel.querySelector('.labels');
+  const btn = document.getElementById('spin');
+  const result = document.getElementById('result');
+
+  const slices = 8;
+  const sliceAngle = 360 / slices;
+  const wheelSize = parseInt(getComputedStyle(wheel).width);
+  const radius = wheelSize / 2 * 0.75; // 75% do raio para centralizar os números
+  let currentRotation = 0;
+  let spinning = false;
+
+  // Criar os números no centro das fatias
+  for(let i=0; i<slices; i++){
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.textContent = (i+1);
+
+    const angle = (i * sliceAngle + sliceAngle/2) * Math.PI / 180;
+    const cx = wheelSize/2 + radius * Math.cos(angle);
+    const cy = wheelSize/2 + radius * Math.sin(angle);
+
+    label.style.left = `${cx - 15}px`;
+    label.style.top = `${cy - 15}px`;
+
+    labelsContainer.appendChild(label);
+  }
+
+  function getTargetRotationForIndex(index){
+    const centerAngle = index * sliceAngle + sliceAngle/2;
+    return (360 - centerAngle) % 360;
+  }
+
+  btn.addEventListener('click', () => {
+    if(spinning) return;
+    spinning = true;
+    btn.disabled = true;
+    result.textContent = 'Girando...';
+
+    const chosen = Math.floor(Math.random() * slices);
+    const baseTarget = getTargetRotationForIndex(chosen);
+    const fullSpins = (5 + Math.floor(Math.random() * 4)) * 360;
+    const jitter = (Math.random() * 16) - 8;
+    const final = fullSpins + baseTarget + jitter;
+
+    currentRotation += final;
+
+    wheel.style.transition = `transform var(--duration) cubic-bezier(.25,.1,.05,1)`;
+    wheel.style.transform = `rotate(${currentRotation}deg)`;
+
+    function onEnd(){
+      wheel.removeEventListener('transitionend', onEnd);
+      const normalized = ((currentRotation % 360) + 360) % 360;
+
+      // Seta no topo, apontando para baixo
+      // O topo da roleta é 0°, seta aponta para baixo (180°)
+      let adjustedAngle = (normalized + 180) % 360;
+      let selected = Math.floor(adjustedAngle / sliceAngle) % slices;
+
+      btn.disabled = false;
+      spinning = false;
+
+      currentRotation = normalized;
+      wheel.style.transition = 'none';
+      wheel.style.transform = `rotate(${currentRotation}deg)`;
+    }
+
+    wheel.addEventListener('transitionend', onEnd);
+  });
+})();
+</script>
+
+</body>
+</html>
